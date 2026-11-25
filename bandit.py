@@ -77,38 +77,35 @@ df.plot(kind="bar",figsize = (20,10))
 plt.title("Comparing the The Estimated Rewards to Expexted Rewards")
 plt.xlabel("Bandits")
 plt.ylabel("Brandits probabilites ")
-acc_rewards = []
-for i in range(episodes):
-    if i == 0 :
-        acc_rewards.append(0)
-    else:
-        acc_rewards.append(sum(rewards[:i])/i)
+steps = np.arange(1, len(rewards) + 1)
 
-df = pd.DataFrame({"steps" : range(episodes) ,
-                   "Average Rewards" : acc_rewards})
-df.plot(x = 'steps',y ='Average Rewards',figsize = (20,10))
+average_rewards = np.cumsum(rewards) / steps
+
+df = pd.DataFrame({
+    "steps": steps,
+    "Average Rewards": average_rewards
+})
+
+df.plot(x="steps", y="Average Rewards", figsize=(20, 10))
 plt.title("Average Rewards per step")
 plt.xlabel("Steps")
 plt.ylabel("Average Rewards")
+
 optimal_action = np.argmax(probs)
 
-acc_rewards = []
-for i in range(episodes):
-    if i == 0:
-        acc_rewards.append(0)
-    else:
-        acc_rewards.append(
-            100 * sum(
-                action == optimal_action
-                for action in actions[:i]
-            ) / i
-        )
+optimal_actions = np.asarray(actions) == optimal_action
 
-df = pd.DataFrame({"steps" : range(episodes) ,
-                   "% Optimal Action" : acc_rewards})
-df.plot(x = 'steps',y ='% Optimal Action',figsize = (20,10))
+optimal_rate = 100 * np.cumsum(optimal_actions) / steps
+
+df = pd.DataFrame({
+    "steps": steps,
+    "% Optimal Action": optimal_rate
+})
+
+df.plot(x="steps", y="% Optimal Action", figsize=(20, 10))
 plt.title("% Optimal Action per step")
 plt.xlabel("Steps")
 plt.ylabel("% Optimal Action")
 plt.ylim(0, 100)
+
 plt.show()
