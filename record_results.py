@@ -14,6 +14,13 @@ source = Path(sys.argv[1])
 output = Path(sys.argv[2])
 seed = int(sys.argv[3]) if len(sys.argv) > 3 else 0
 
+if source.name == "originalcode.py" and seed != 0:
+    raise SystemExit(
+        "Recording the original implementation requires seed 0. "
+        "For other seeds, use run_experiment() "
+        "with random_ties=False."
+    )
+
 output.mkdir(parents=True, exist_ok=True)
 
 random.seed(seed)
@@ -113,7 +120,11 @@ names = [
     "action_distribution",
     "estimated_vs_expected_rewards",
     "average_reward",
-    "optimal_action",
+    (
+        "original_optimal_action"
+        if source.name == "originalcode.py"
+        else "optimal_action"
+    ),
 ]
 
 for i, number in enumerate(plt.get_fignums()):
