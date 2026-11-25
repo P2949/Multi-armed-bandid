@@ -188,3 +188,22 @@ def test_unbiased_initial_selection():
     counts = np.bincount(actions, minlength=10)
 
     assert np.all(np.abs(counts / 10000 - 0.1) < 0.02)
+
+
+def test_corrected_seeded_baseline():
+    data = run_experiment(
+        seed=0,
+        progress=False,
+        random_ties=True,
+    )
+
+    probs = np.asarray(data["probs"])
+    actions = np.asarray(data["actions"])
+    rewards = np.asarray(data["rewards"])
+
+    optimal = probs[actions] == probs.max()
+    regret = probs.max() - probs[actions]
+
+    assert rewards.sum() == 8028
+    assert optimal.sum() == 7405
+    assert regret.sum() == pytest.approx(457.183638, abs=1e-6, rel=0)
