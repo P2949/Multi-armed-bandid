@@ -1,0 +1,19 @@
+TIE-BREAKING COMPARISON
+========================================================================
+Independent environments: 100
+Seeds: 0-99
+Decision steps per run: 10000
+Epsilon: 0.1
+
+Metric                          Original      Corrected     Difference
+------------------------------------------------------------------------
+Total reward                   8568.6100      8576.4600        +7.8500
+Success rate (%)                 85.6861        85.7646        +0.0785
+Optimal action (%)               82.1095        79.3702        -2.7393
+Pseudo-regret                   449.1666       442.0981        -7.0685
+
+Run-level reward comparison
+------------------------------------------------------------------------
+Corrected wins: 57
+Original wins:  39
+Ties:           4

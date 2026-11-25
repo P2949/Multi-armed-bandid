@@ -54,6 +54,7 @@ lines = [
     f"Number of arms:         {len(probs)}",
     f"Decision steps:         {steps}",
     f"Epsilon:                {agent.epsilon}",
+    f"Random tie-breaking:    {getattr(agent, 'random_ties', False)}",
     "",
     "Performance",
     "-" * 72,

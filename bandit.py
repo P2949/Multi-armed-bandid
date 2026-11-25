@@ -27,9 +27,15 @@ class Environment:
 
 
 class Agent:
-    def __init__(self, nbr_action, epsilon=EPSILON):
+    def __init__(
+        self,
+        nbr_action,
+        epsilon=EPSILON,
+        random_ties=True,
+    ):
         self.nbr_action = nbr_action
         self.epsilon = epsilon
+        self.random_ties = random_ties
         self.n = [0] * nbr_action
         self.Q = [0] * nbr_action
 
@@ -41,7 +47,17 @@ class Agent:
         if np.random.random() < self.epsilon:
             return np.random.randint(self.nbr_action)
 
-        return self.Q.index(max(self.Q))
+        max_q = max(self.Q)
+
+        if not self.random_ties:
+            return self.Q.index(max_q)
+
+        best_actions = [action for action, q in enumerate(self.Q) if q == max_q]
+
+        if len(best_actions) == 1:
+            return best_actions[0]
+
+        return int(np.random.choice(best_actions))
 
 
 def run_experiment(
@@ -50,6 +66,7 @@ def run_experiment(
     episodes=EPISODES,
     epsilon=EPSILON,
     progress=True,
+    random_ties=True,
 ):
     random.seed(seed)
     np.random.seed(seed)
@@ -57,7 +74,11 @@ def run_experiment(
     probs = [random.random() for _ in range(nbr_bandits)]
 
     env = Environment(nbr_bandits, probs)
-    agent = Agent(nbr_bandits, epsilon)
+    agent = Agent(
+        nbr_bandits,
+        epsilon,
+        random_ties=random_ties,
+    )
 
     actions = []
     rewards = []

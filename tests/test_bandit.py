@@ -126,7 +126,11 @@ def test_experiment_invariants():
 
 
 def test_original_seeded_baseline():
-    data = run_experiment(seed=0, progress=False)
+    data = run_experiment(
+        seed=0,
+        progress=False,
+        random_ties=False,
+    )
 
     probs = np.asarray(data["probs"])
     actions = np.asarray(data["actions"])
@@ -138,3 +142,49 @@ def test_original_seeded_baseline():
     assert rewards.sum() == 8165
     assert optimal.sum() == 9105
     assert regret.sum() == pytest.approx(306.042544, abs=1e-6)
+
+
+def test_legacy_tie_breaking():
+    agent = Agent(
+        3,
+        epsilon=0.0,
+        random_ties=False,
+    )
+
+    agent.Q = [0.9, 0.9, 0.2]
+
+    assert all(agent.act() == 0 for _ in range(100))
+
+
+def test_random_tie_breaking():
+    np.random.seed(0)
+
+    agent = Agent(
+        3,
+        epsilon=0.0,
+        random_ties=True,
+    )
+
+    agent.Q = [0.9, 0.9, 0.2]
+
+    actions = [agent.act() for _ in range(1000)]
+
+    assert set(actions) == {0, 1}
+
+    counts = np.bincount(actions, minlength=3)
+
+    assert abs(counts[0] / 1000 - 0.5) < 0.05
+    assert abs(counts[1] / 1000 - 0.5) < 0.05
+    assert counts[2] == 0
+
+
+def test_unbiased_initial_selection():
+    np.random.seed(0)
+
+    agent = Agent(10, epsilon=0.1)
+
+    actions = [agent.act() for _ in range(10000)]
+
+    counts = np.bincount(actions, minlength=10)
+
+    assert np.all(np.abs(counts / 10000 - 0.1) < 0.02)
