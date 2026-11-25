@@ -1,0 +1,140 @@
+import numpy as np
+import pytest
+
+from bandit import Agent, Environment, run_experiment
+
+
+def test_impossible_reward():
+    env = Environment(1, [0.0])
+
+    assert all(env.step(0) == 0 for _ in range(100))
+
+
+def test_guaranteed_reward():
+    env = Environment(1, [1.0])
+
+    assert all(env.step(0) == 1 for _ in range(100))
+
+
+def test_agent_initialisation():
+    agent = Agent(10)
+
+    assert agent.epsilon == 0.1
+    assert agent.Q == [0] * 10
+    assert agent.n == [0] * 10
+
+
+def test_incremental_sample_average():
+    agent = Agent(1)
+
+    for reward in [1, 0, 1, 1, 0]:
+        agent.Q_value(0, reward)
+
+    assert agent.n[0] == 5
+    assert agent.Q[0] == pytest.approx(0.6)
+
+
+def test_only_selected_arm_is_updated():
+    agent = Agent(3)
+
+    agent.Q_value(1, 1)
+
+    assert agent.Q == [0, 1, 0]
+    assert agent.n == [0, 1, 0]
+
+
+def test_pure_exploitation():
+    agent = Agent(3, epsilon=0.0)
+    agent.Q = [0.2, 0.9, 0.5]
+
+    assert all(agent.act() == 1 for _ in range(100))
+
+
+def test_pure_exploration():
+    np.random.seed(0)
+
+    agent = Agent(3, epsilon=1.0)
+
+    actions = [agent.act() for _ in range(1000)]
+    counts = np.bincount(actions, minlength=3)
+
+    assert set(actions) == {0, 1, 2}
+    assert np.all(np.abs(counts / 1000 - 1 / 3) < 0.05)
+
+
+def test_reproducibility():
+    a = run_experiment(seed=0, progress=False)
+    b = run_experiment(seed=0, progress=False)
+
+    assert a["probs"] == b["probs"]
+    assert a["actions"] == b["actions"]
+    assert a["rewards"] == b["rewards"]
+    assert a["agent"].Q == b["agent"].Q
+    assert a["agent"].n == b["agent"].n
+
+
+def test_different_seeds():
+    a = run_experiment(seed=0, progress=False)
+    b = run_experiment(seed=1, progress=False)
+
+    assert a["probs"] != b["probs"]
+
+
+def test_configurable_experiment():
+    data = run_experiment(
+        seed=0,
+        nbr_bandits=5,
+        episodes=100,
+        epsilon=0.2,
+        progress=False,
+    )
+
+    assert len(data["probs"]) == 5
+    assert len(data["actions"]) == 100
+    assert len(data["rewards"]) == 100
+    assert data["agent"].epsilon == 0.2
+
+
+def test_experiment_invariants():
+    data = run_experiment(
+        seed=0,
+        episodes=1000,
+        progress=False,
+    )
+
+    agent = data["agent"]
+    actions = np.asarray(data["actions"])
+    rewards = np.asarray(data["rewards"])
+
+    assert sum(agent.n) == 1000
+    assert len(actions) == len(rewards) == 1000
+
+    assert np.all(actions >= 0)
+    assert np.all(actions < len(data["probs"]))
+
+    assert set(rewards).issubset({0, 1})
+
+    for arm in range(len(data["probs"])):
+        selected_rewards = rewards[actions == arm]
+
+        assert agent.n[arm] == len(selected_rewards)
+
+        if len(selected_rewards):
+            assert agent.Q[arm] == pytest.approx(selected_rewards.mean())
+        else:
+            assert agent.Q[arm] == 0
+
+
+def test_original_seeded_baseline():
+    data = run_experiment(seed=0, progress=False)
+
+    probs = np.asarray(data["probs"])
+    actions = np.asarray(data["actions"])
+    rewards = np.asarray(data["rewards"])
+
+    optimal = probs[actions] == probs.max()
+    regret = probs.max() - probs[actions]
+
+    assert rewards.sum() == 8165
+    assert optimal.sum() == 9105
+    assert regret.sum() == pytest.approx(306.042544, abs=1e-6)

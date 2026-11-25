@@ -35,7 +35,7 @@ class Agent:
 
     def Q_value(self, action, reward):
         self.n[action] += 1
-        self.Q[action] += (reward - self.Q[action]) / self.n[action]
+        self.Q[action] += (1.0 / self.n[action]) * (reward - self.Q[action])
 
     def act(self):
         if np.random.random() < self.epsilon:
