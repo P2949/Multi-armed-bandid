@@ -90,12 +90,19 @@ df.plot(x = 'steps',y ='Average Rewards',figsize = (20,10))
 plt.title("Average Rewards per step")
 plt.xlabel("Steps")
 plt.ylabel("Average Rewards")
+optimal_action = np.argmax(probs)
+
 acc_rewards = []
 for i in range(episodes):
-    if i == 0 :
+    if i == 0:
         acc_rewards.append(0)
     else:
-        acc_rewards.append(sum(actions[:i])/i)
+        acc_rewards.append(
+            100 * sum(
+                action == optimal_action
+                for action in actions[:i]
+            ) / i
+        )
 
 df = pd.DataFrame({"steps" : range(episodes) ,
                    "% Optimal Action" : acc_rewards})
@@ -103,4 +110,5 @@ df.plot(x = 'steps',y ='% Optimal Action',figsize = (20,10))
 plt.title("% Optimal Action per step")
 plt.xlabel("Steps")
 plt.ylabel("% Optimal Action")
+plt.ylim(0, 100)
 plt.show()

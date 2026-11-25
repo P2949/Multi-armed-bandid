@@ -102,7 +102,7 @@ names = [
     "action_distribution",
     "estimated_vs_expected_rewards",
     "average_reward",
-    "original_optimal_action",
+    "optimal_action",
 ]
 
 for i, number in enumerate(plt.get_fignums()):
