@@ -1,20 +1,16 @@
 import random
 
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-import matplotlib.pyplot as plt
 from tqdm import tqdm
 
-plt.style.use("fivethirtyeight")
 
+# Default experiment configuration
 SEED = 0
-
-random.seed(SEED)
-np.random.seed(SEED)
-SEED = 0
-
-random.seed(SEED)
-np.random.seed(SEED)
+NBR_BANDITS = 10
+EPISODES = 10000
+EPSILON = 0.1
 
 
 class Environment:
@@ -30,84 +26,154 @@ class Environment:
             print(f"Bandit #{i} = {self.probs[i] * 100}% success rate")
 
 
-nbr_bandits = 10
-probs = [random.random() for _ in range(nbr_bandits)]
-
-env = Environment(nbr_bandits, probs)
-
-
 class Agent:
-    def __init__(self, nbr_action, epsilon=0.1):
-        self.nbr_action = (
-            nbr_action  # number of total actions the agent is allowed to do
-        )
-        self.epsilon = epsilon  # Represent the threshold, Based on it the Agent will know how much it can exploit per round and how much it can explore
-        self.n = [0] * nbr_action  # The number each action the agent did
-        self.Q = [0] * nbr_action  # value Q(a)
+    def __init__(self, nbr_action, epsilon=EPSILON):
+        self.nbr_action = nbr_action
+        self.epsilon = epsilon
+        self.n = [0] * nbr_action
+        self.Q = [0] * nbr_action
 
     def Q_value(self, action, reward):
-        # Update Q action-value given (action, reward)
         self.n[action] += 1
-        self.Q[action] += (1.0 / self.n[action]) * (reward - self.Q[action])
+        self.Q[action] += (reward - self.Q[action]) / self.n[action]
 
     def act(self):
-        # Epsilon-greedy policy
-
-        # explore
         if np.random.random() < self.epsilon:
             return np.random.randint(self.nbr_action)
-        # exploit
-        else:
-            return self.Q.index(max(self.Q))
+
+        return self.Q.index(max(self.Q))
 
 
-episodes = 10000
-agent = Agent(nbr_bandits)
-actions, rewards = [], []
-for episode in tqdm(range(episodes)):
-    action = agent.act()  # sample policy
-    reward = env.step(action)  # take step + get reward
-    agent.Q_value(action, reward)  # update Q
-    actions.append(action)
-    rewards.append(reward)
-#     print("Running multi-armed bandits with Action = {}, Reward obtained = {}".format(action, reward))
-env.print_bandits()
-print(f"Total rewards earned: {sum(rewards)} out of {episodes}")
-plt.figure(figsize=(20, 10))
+def run_experiment(
+    seed=SEED,
+    nbr_bandits=NBR_BANDITS,
+    episodes=EPISODES,
+    epsilon=EPSILON,
+    progress=True,
+):
+    random.seed(seed)
+    np.random.seed(seed)
 
-ax = pd.DataFrame(actions).value_counts().plot(kind="barh")
-for index, value in enumerate(pd.DataFrame(actions).value_counts()):
-    ax.text(value, index, str(value))
-df = pd.DataFrame(
-    {"The Estimated Rewards Qt(a)": agent.Q, "The Expected Rewards Q*(a)": probs}
-)
-df.plot(kind="bar", figsize=(20, 10))
-plt.title("Estimated vs Expected Rewards")
-plt.xlabel("Bandits")
-plt.ylabel("Success Probability")
-steps = np.arange(1, len(rewards) + 1)
+    probs = [random.random() for _ in range(nbr_bandits)]
 
-average_rewards = np.cumsum(rewards) / steps
+    env = Environment(nbr_bandits, probs)
+    agent = Agent(nbr_bandits, epsilon)
 
-df = pd.DataFrame({"steps": steps, "Average Rewards": average_rewards})
+    actions = []
+    rewards = []
 
-df.plot(x="steps", y="Average Rewards", figsize=(20, 10))
-plt.title("Average Rewards per step")
-plt.xlabel("Steps")
-plt.ylabel("Average Rewards")
+    for _ in tqdm(range(episodes), disable=not progress):
+        action = agent.act()
+        reward = env.step(action)
 
-optimal_action = np.argmax(probs)
+        agent.Q_value(action, reward)
 
-optimal_actions = np.asarray(actions) == optimal_action
+        actions.append(action)
+        rewards.append(reward)
 
-optimal_rate = 100 * np.cumsum(optimal_actions) / steps
+    return {
+        "seed": seed,
+        "episodes": episodes,
+        "nbr_bandits": nbr_bandits,
+        "env": env,
+        "agent": agent,
+        "probs": probs,
+        "actions": actions,
+        "rewards": rewards,
+    }
 
-df = pd.DataFrame({"steps": steps, "% Optimal Action": optimal_rate})
 
-df.plot(x="steps", y="% Optimal Action", figsize=(20, 10))
-plt.title("% Optimal Action per step")
-plt.xlabel("Steps")
-plt.ylabel("% Optimal Action")
-plt.ylim(0, 100)
+def plot_results(data):
+    plt.style.use("fivethirtyeight")
 
-plt.show()
+    agent = data["agent"]
+    probs = np.asarray(data["probs"])
+    actions = np.asarray(data["actions"])
+    rewards = np.asarray(data["rewards"])
+
+    steps = np.arange(1, len(rewards) + 1)
+
+    # Action distribution
+    counts = pd.Series(actions).value_counts()
+
+    _, ax = plt.subplots(figsize=(20, 10))
+
+    counts.plot(kind="barh", ax=ax)
+
+    for index, value in enumerate(counts):
+        ax.text(value, index, str(value))
+
+    ax.set_title("Action Distribution")
+    ax.set_xlabel("Number of Selections")
+    ax.set_ylabel("Bandit")
+
+    # Estimated versus expected rewards
+    df = pd.DataFrame(
+        {
+            "The Estimated Rewards Qt(a)": agent.Q,
+            "The Expected Rewards Q*(a)": probs,
+        }
+    )
+
+    df.plot(kind="bar", figsize=(20, 10))
+    plt.title("Estimated vs Expected Rewards")
+    plt.xlabel("Bandits")
+    plt.ylabel("Success Probability")
+
+    # Cumulative average reward
+    average_rewards = np.cumsum(rewards) / steps
+
+    df = pd.DataFrame(
+        {
+            "steps": steps,
+            "Average Rewards": average_rewards,
+        }
+    )
+
+    df.plot(
+        x="steps",
+        y="Average Rewards",
+        figsize=(20, 10),
+    )
+
+    plt.title("Average Rewards per step")
+    plt.xlabel("Steps")
+    plt.ylabel("Average Rewards")
+
+    # Cumulative optimal-action percentage
+    optimal_actions = probs[actions] == probs.max()
+
+    optimal_rate = 100 * np.cumsum(optimal_actions) / steps
+
+    df = pd.DataFrame(
+        {
+            "steps": steps,
+            "% Optimal Action": optimal_rate,
+        }
+    )
+
+    df.plot(
+        x="steps",
+        y="% Optimal Action",
+        figsize=(20, 10),
+    )
+
+    plt.title("% Optimal Action per step")
+    plt.xlabel("Steps")
+    plt.ylabel("% Optimal Action")
+    plt.ylim(0, 100)
+
+
+def main():
+    data = run_experiment()
+
+    data["env"].print_bandits()
+
+    print(f"Total rewards earned: {sum(data['rewards'])} out of {data['episodes']}")
+
+    plot_results(data)
+    plt.show()
+
+
+if __name__ == "__main__":
+    main()

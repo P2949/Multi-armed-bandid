@@ -19,8 +19,16 @@ output.mkdir(parents=True, exist_ok=True)
 random.seed(seed)
 np.random.seed(seed)
 
-# Execute the source without modifying it.
+# Load the source.
 data = runpy.run_path(str(source))
+
+# Support the refactored simulation interface.
+if "run_experiment" in data:
+    run_experiment = data["run_experiment"]
+    plot_results = data["plot_results"]
+
+    data = run_experiment(seed=seed)
+    plot_results(data)
 
 agent = data["agent"]
 probs = np.asarray(data["probs"])
@@ -75,13 +83,15 @@ for i in range(len(probs)):
         f"{abs(agent.Q[i] - probs[i]):>12.6f}"
     )
 
-lines.extend([
-    "",
-    "Learning progress",
-    "-" * 72,
-    f"{'Steps':>8} {'Reward':>8} {'Success rate':>15} "
-    f"{'Optimal rate':>15} {'Regret':>12}",
-])
+lines.extend(
+    [
+        "",
+        "Learning progress",
+        "-" * 72,
+        f"{'Steps':>8} {'Reward':>8} {'Success rate':>15} "
+        f"{'Optimal rate':>15} {'Regret':>12}",
+    ]
+)
 
 for t in sorted({100, 500, 1000, 2000, 5000, steps}):
     if t <= steps:
