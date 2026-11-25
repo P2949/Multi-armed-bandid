@@ -7,7 +7,10 @@ import random
 import matplotlib.pyplot as plt
 import matplotlib
 matplotlib.style.use('fivethirtyeight') 
-np.random.seed(0)
+SEED = 0
+
+random.seed(SEED)
+np.random.seed(SEED)
 
 class Environment:
 
