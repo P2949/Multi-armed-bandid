@@ -8,9 +8,14 @@ from tqdm import tqdm
 
 # Default experiment configuration
 SEED = 0
-NBR_BANDITS = 10
 EPISODES = 10000
+
+NBR_BANDITS = 10
 EPSILON = 0.1
+EPSILON_MIN = None
+# decay rate close to one gives us slow decay.
+# whereas a smaller rate would give us faster decay.
+DECAY_RATE = 0.9995
 
 
 class Environment:
@@ -32,10 +37,19 @@ class Agent:
         nbr_action,
         epsilon=EPSILON,
         random_ties=True,
+        epsilon_min=EPSILON_MIN,
+        decay_rate=DECAY_RATE
     ):
         self.nbr_action = nbr_action
+
         self.epsilon = epsilon
+        # if epsilon min is None then epsilon min will just be epsilon
+        self.epsilon_min = epsilon if epsilon_min is None else epsilon_min
+        self.decay_rate = decay_rate
+        self.steps = 0
+
         self.random_ties = random_ties
+
         self.n = [0] * nbr_action
         self.Q = [0] * nbr_action
 
@@ -44,20 +58,28 @@ class Agent:
         self.Q[action] += (1.0 / self.n[action]) * (reward - self.Q[action])
 
     def act(self):
-        if np.random.random() < self.epsilon:
+        # calculating current exploration probability.
+        # will never go below min.
+        current_epsilon = max(self.epsilon_min, self.epsilon * (self.decay_rate ** self.steps))
+
+        self.steps += 1
+
+        # explore.
+        if np.random.random() < current_epsilon:
             return np.random.randint(self.nbr_action)
+        # exploit.
+        else:
+            max_q = max(self.Q)
 
-        max_q = max(self.Q)
+            if not self.random_ties:
+                return self.Q.index(max_q)
 
-        if not self.random_ties:
-            return self.Q.index(max_q)
+            best_actions = [action for action, q in enumerate(self.Q) if q == max_q]
 
-        best_actions = [action for action, q in enumerate(self.Q) if q == max_q]
+            if len(best_actions) == 1:
+                return best_actions[0]
 
-        if len(best_actions) == 1:
-            return best_actions[0]
-
-        return int(np.random.choice(best_actions))
+            return int(np.random.choice(best_actions))
 
 
 def run_experiment(
@@ -67,6 +89,8 @@ def run_experiment(
     epsilon=EPSILON,
     progress=True,
     random_ties=True,
+    epsilon_min=EPSILON_MIN,
+    decay_rate=DECAY_RATE
 ):
     random.seed(seed)
     np.random.seed(seed)
@@ -78,6 +102,8 @@ def run_experiment(
         nbr_bandits,
         epsilon,
         random_ties=random_ties,
+        epsilon_min=epsilon_min,
+        decay_rate=decay_rate
     )
 
     actions = []
@@ -96,6 +122,9 @@ def run_experiment(
         "seed": seed,
         "episodes": episodes,
         "nbr_bandits": nbr_bandits,
+        "epsilon": epsilon,
+        "epsilon_min": agent.epsilon_min, # if epsilon_min is None we want to return the agents epsilon min which will just be its epsilon.
+        "decay_rate": decay_rate,
         "env": env,
         "agent": agent,
         "probs": probs,

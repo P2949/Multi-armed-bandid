@@ -1,6 +1,6 @@
-import sys
 import random
 import runpy
+import argparse
 from pathlib import Path
 
 import numpy as np
@@ -10,9 +10,22 @@ matplotlib.use("Agg")
 
 import matplotlib.pyplot as plt
 
-source = Path(sys.argv[1])
-output = Path(sys.argv[2])
-seed = int(sys.argv[3]) if len(sys.argv) > 3 else 0
+# read cmd arguments.
+parser = argparse.ArgumentParser()
+
+parser.add_argument("source")
+parser.add_argument("output")
+parser.add_argument("seed", nargs="?", type=int, default=0)
+
+parser.add_argument("--epsilon", type=float, default=0.1)
+parser.add_argument("--epsilon-min", type=float, default=None)
+parser.add_argument("--decay-rate", type=float, default=0.9995)
+
+args = parser.parse_args()
+
+source = Path(args.source)
+output = Path(args.output)
+seed = args.seed
 
 if source.name == "originalcode.py" and seed != 0:
     raise SystemExit(
@@ -34,7 +47,13 @@ if "run_experiment" in data:
     run_experiment = data["run_experiment"]
     plot_results = data["plot_results"]
 
-    data = run_experiment(seed=seed)
+    data = run_experiment(
+        seed=seed,
+        epsilon=args.epsilon,
+        epsilon_min=args.epsilon_min,
+        decay_rate=args.decay_rate
+    )
+
     plot_results(data)
 
 agent = data["agent"]
@@ -60,7 +79,9 @@ lines = [
     f"Seed:                   {seed}",
     f"Number of arms:         {len(probs)}",
     f"Decision steps:         {steps}",
-    f"Epsilon:                {agent.epsilon}",
+    f"Initial epsilon:        {agent.epsilon}",
+    f"Minimum epsilon:        {getattr(agent, 'epsilon_min', agent.epsilon)}",
+    f"Decay rate:             {getattr(agent, 'decay_rate', 1.0)}",
     f"Random tie-breaking:    {getattr(agent, 'random_ties', False)}",
     "",
     "Performance",
