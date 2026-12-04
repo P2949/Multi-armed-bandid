@@ -17,22 +17,27 @@ parser.add_argument("source")
 parser.add_argument("output")
 parser.add_argument("seed", nargs="?", type=int, default=0)
 
-parser.add_argument("--epsilon", type=float, default=0.1)
-parser.add_argument("--epsilon-min", type=float, default=None)
-parser.add_argument("--decay-rate", type=float, default=0.9995)
+parser.add_argument("--epsilon", type=float, default=argparse.SUPPRESS)
+parser.add_argument("--epsilon-min", type=float, default=argparse.SUPPRESS)
+parser.add_argument("--decay-rate", type=float, default=argparse.SUPPRESS)
 
 args = parser.parse_args()
+
+options = {
+    key: value
+    for key, value in vars(args).items()
+    if key in {"epsilon", "epsilon_min", "decay_rate"}
+}
 
 source = Path(args.source)
 output = Path(args.output)
 seed = args.seed
 
-if source.name == "originalcode.py" and seed != 0:
-    raise SystemExit(
-        "Recording the original implementation requires seed 0. "
-        "For other seeds, use run_experiment() "
-        "with random_ties=False."
-    )
+if source.name == "originalcode.py":
+    if seed != 0 or options:
+        parser.error(
+            "originalcode.py requires seed 0 and does not support epsilon options"
+        )
 
 output.mkdir(parents=True, exist_ok=True)
 
@@ -47,12 +52,7 @@ if "run_experiment" in data:
     run_experiment = data["run_experiment"]
     plot_results = data["plot_results"]
 
-    data = run_experiment(
-        seed=seed,
-        epsilon=args.epsilon,
-        epsilon_min=args.epsilon_min,
-        decay_rate=args.decay_rate
-    )
+    data = run_experiment(seed=seed, **options)
 
     plot_results(data)
 
