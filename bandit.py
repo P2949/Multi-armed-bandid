@@ -1,3 +1,7 @@
+# Adapted from Salim Benhamadi's epsilon-greedy bandit implementation.
+# Original implementation licensed under Apache-2.0.
+# Modified by the university project group.
+
 import random
 
 import matplotlib.pyplot as plt

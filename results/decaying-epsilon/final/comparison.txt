@@ -5,9 +5,9 @@ fixed-tuned: (np.float64(0.01), np.float64(0.01), np.float64(1.0))
 decaying-original: (0.5, 0.01, 0.9995)
 
 PERFORMANCE
-                  total_reward             average_reward           optimal_action_rate           pseudo_regret            
+                  total_reward             average_reward           optimal_action_rate           pseudo_regret
                           mean         std           mean       std                mean       std          mean         std
-policy                                                                                                                     
+policy
 decaying-original     8581.606  837.385120       0.858161  0.083739            0.829890  0.231242    425.299265   88.819323
 decaying-tuned        8885.420  906.046522       0.888542  0.090605            0.832159  0.346032    120.671219  195.690960
 fixed-baseline        8554.496  845.224720       0.855450  0.084522            0.809777  0.237564    451.445365  109.672920

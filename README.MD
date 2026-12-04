@@ -4,7 +4,7 @@ University machine learning project investigating improvements to epsilon-greedy
 
 ## Original Implementation
 
-Based on [Multi-Armed Bandits Using Greedy Policy](https://www.kaggle.com/code/salimhammadi07multi-armed-bandits-using-greedy-policy/notebook) by salimhammadi07.
+Based on [Multi-Armed Bandits Using Greedy Policy](https://www.kaggle.com/code/salimhammadi07/multi-armed-bandits-using-greedy-policy/notebook) by salimhammadi07.
 
 The original implementation is preserved in `originalcode.py`.
 
@@ -59,7 +59,7 @@ Final evaluation compares selected configurations across 500 previously unused e
 
 Configurations are ranked primarily by mean cumulative pseudo-regret.
 
-Both comparative epsilon experiments use independent policy and reward random-number generators with matched environments.
+Both decaying epsilon experiment stages use independent policy and reward random-number generators with matched environments.
 
 Results are stored in `results/decaying-epsilon/`.
 

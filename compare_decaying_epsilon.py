@@ -252,6 +252,7 @@ def final():
         + "\n"
     )
 
+    report = "\n".join(line.rstrip() for line in report.splitlines()) + "\n"
     (output / "comparison.txt").write_text(report)
     print(report)
 
