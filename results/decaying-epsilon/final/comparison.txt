@@ -1,0 +1,33 @@
+CONFIGURATIONS
+fixed-baseline: (0.1, 0.1, 1.0)
+decaying-tuned: (np.float64(0.1), np.float64(0.001), np.float64(0.999))
+fixed-tuned: (np.float64(0.01), np.float64(0.01), np.float64(1.0))
+decaying-original: (0.5, 0.01, 0.9995)
+
+PERFORMANCE
+                  total_reward             average_reward           optimal_action_rate           pseudo_regret            
+                          mean         std           mean       std                mean       std          mean         std
+policy                                                                                                                     
+decaying-original     8581.606  837.385120       0.858161  0.083739            0.829890  0.231242    425.299265   88.819323
+decaying-tuned        8885.420  906.046522       0.888542  0.090605            0.832159  0.346032    120.671219  195.690960
+fixed-baseline        8554.496  845.224720       0.855450  0.084522            0.809777  0.237564    451.445365  109.672920
+fixed-tuned           8720.830  956.246646       0.872083  0.095625            0.748806  0.354984    285.349087  327.579731
+
+PAIRED COMPARISONS
+      baseline         candidate              metric  mean_difference      ci_low     ci_high  wins  losses  ties
+fixed-baseline    decaying-tuned        total_reward       330.924000  313.063608  348.784392   471      29     0
+fixed-baseline    decaying-tuned      average_reward         0.033092    0.031306    0.034878   471      29     0
+fixed-baseline    decaying-tuned optimal_action_rate         0.022383   -0.004709    0.049474   423      77     0
+fixed-baseline    decaying-tuned       pseudo_regret       330.774146  312.975420  348.572872   471      29     0
+fixed-baseline decaying-original        total_reward        27.110000   19.521516   34.698484   332     162     6
+fixed-baseline decaying-original      average_reward         0.002711    0.001952    0.003470   332     162     6
+fixed-baseline decaying-original optimal_action_rate         0.020114   -0.003779    0.044006   336     163     1
+fixed-baseline decaying-original       pseudo_regret        26.146100   18.808622   33.483578   342     158     0
+   fixed-tuned    decaying-tuned        total_reward       164.590000  134.850944  194.329056   388     108     4
+   fixed-tuned    decaying-tuned      average_reward         0.016459    0.013485    0.019433   388     108     4
+   fixed-tuned    decaying-tuned optimal_action_rate         0.083353    0.048106    0.118600   365     129     6
+   fixed-tuned    decaying-tuned       pseudo_regret       164.677868  134.869329  194.486406   377     123     0
+   fixed-tuned decaying-original        total_reward      -139.224000 -168.298880 -110.149120   106     394     0
+   fixed-tuned decaying-original      average_reward        -0.013922   -0.016830   -0.011015   106     394     0
+   fixed-tuned decaying-original optimal_action_rate         0.081084    0.048001    0.114167   204     296     0
+   fixed-tuned decaying-original       pseudo_regret      -139.950178 -169.146977 -110.753379   109     391     0
