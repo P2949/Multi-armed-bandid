@@ -47,6 +47,14 @@ class Agent:
         self.epsilon = epsilon
         # if epsilon min is None then epsilon min will just be epsilon
         self.epsilon_min = epsilon if epsilon_min is None else epsilon_min
+        if not 0 <= self.epsilon <= 1:
+            raise ValueError("epsilon must be between 0 and 1")
+
+        if not 0 <= self.epsilon_min <= self.epsilon:
+            raise ValueError("epsilon_min must be between 0 and epsilon")
+
+        if not 0 < decay_rate <= 1:
+            raise ValueError("decay_rate must be greater than 0 and at most 1")
         self.decay_rate = decay_rate
         self.steps = 0
 

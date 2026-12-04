@@ -222,17 +222,60 @@ def test_decaying_epsilon_has_lower_minimum():
     assert agent.epsilon_min == 0.01
 
 
-def test_epsilon_decay_never_goes_below_minimum():
-    agent = Agent(nbr_action=10, epsilon=0.5, epsilon_min=0.01, decay_rate=0.9995)
+def test_epsilon_decay_schedule():
+    agent = Agent(
+        2,
+        epsilon=0.8,
+        epsilon_min=0.1,
+        decay_rate=0.5,
+    )
 
-    for _ in range(10000):
-        current_epsilon = max(
-            agent.epsilon_min, agent.epsilon * (agent.decay_rate**agent.steps)
-        )
+    for expected in [0.8, 0.4, 0.2, 0.1, 0.1]:
+        assert agent.current_epsilon == pytest.approx(expected)
+        agent.act()
 
-        assert current_epsilon >= agent.epsilon_min
+    assert agent.steps == 5
 
-        agent.steps += 1
+
+def test_act_uses_decaying_epsilon(monkeypatch):
+    agent = Agent(
+        2,
+        epsilon=0.8,
+        epsilon_min=0.1,
+        decay_rate=0.5,
+    )
+
+    agent.Q = [1.0, 0.0]
+
+    monkeypatch.setattr(np.random, "random", lambda: 0.3)
+    monkeypatch.setattr(np.random, "randint", lambda *args: 1)
+
+    assert [agent.act() for _ in range(5)] == [1, 1, 0, 0, 0]
+
+
+def test_fixed_epsilon_remains_constant():
+    agent = Agent(2, epsilon=0.1)
+
+    for _ in range(100):
+        assert agent.current_epsilon == pytest.approx(0.1)
+        agent.act()
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"epsilon": -0.1},
+        {"epsilon": 1.1},
+        {"epsilon_min": -0.1},
+        {"epsilon": 0.1, "epsilon_min": 0.5},
+        {"decay_rate": 0},
+        {"decay_rate": 1.1},
+        {"epsilon": float("nan")},
+    ],
+)
+def test_invalid_epsilon_configuration(kwargs):
+    with pytest.raises(ValueError):
+        Agent(10, **kwargs)
 
 
 def test_split_rng_reproducibility():
