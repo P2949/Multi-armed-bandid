@@ -38,7 +38,7 @@ class Agent:
         epsilon=EPSILON,
         random_ties=True,
         epsilon_min=EPSILON_MIN,
-        decay_rate=DECAY_RATE
+        decay_rate=DECAY_RATE,
     ):
         self.nbr_action = nbr_action
 
@@ -53,6 +53,13 @@ class Agent:
         self.n = [0] * nbr_action
         self.Q = [0] * nbr_action
 
+    @property
+    def current_epsilon(self):
+        return max(
+            self.epsilon_min,
+            self.epsilon * self.decay_rate**self.steps,
+        )
+
     def Q_value(self, action, reward):
         self.n[action] += 1
         self.Q[action] += (1.0 / self.n[action]) * (reward - self.Q[action])
@@ -60,7 +67,7 @@ class Agent:
     def act(self):
         # calculating current exploration probability.
         # will never go below min.
-        current_epsilon = max(self.epsilon_min, self.epsilon * (self.decay_rate ** self.steps))
+        current_epsilon = self.current_epsilon
 
         self.steps += 1
 
@@ -90,7 +97,7 @@ def run_experiment(
     progress=True,
     random_ties=True,
     epsilon_min=EPSILON_MIN,
-    decay_rate=DECAY_RATE
+    decay_rate=DECAY_RATE,
 ):
     random.seed(seed)
     np.random.seed(seed)
@@ -103,7 +110,7 @@ def run_experiment(
         epsilon,
         random_ties=random_ties,
         epsilon_min=epsilon_min,
-        decay_rate=decay_rate
+        decay_rate=decay_rate,
     )
 
     actions = []
@@ -123,7 +130,7 @@ def run_experiment(
         "episodes": episodes,
         "nbr_bandits": nbr_bandits,
         "epsilon": epsilon,
-        "epsilon_min": agent.epsilon_min, # if epsilon_min is None we want to return the agents epsilon min which will just be its epsilon.
+        "epsilon_min": agent.epsilon_min,  # if epsilon_min is None we want to return the agents epsilon min which will just be its epsilon.
         "decay_rate": decay_rate,
         "env": env,
         "agent": agent,
