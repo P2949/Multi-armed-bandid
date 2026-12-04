@@ -233,3 +233,58 @@ def test_epsilon_decay_never_goes_below_minimum():
         assert current_epsilon >= agent.epsilon_min
 
         agent.steps += 1
+
+
+def test_split_rng_reproducibility():
+    kwargs = {
+        "seed": 42,
+        "episodes": 1000,
+        "epsilon": 0.5,
+        "epsilon_min": 0.01,
+        "decay_rate": 0.9995,
+        "split_rng": True,
+        "progress": False,
+    }
+
+    a = run_experiment(**kwargs)
+    b = run_experiment(**kwargs)
+
+    assert a["probs"] == b["probs"]
+    assert a["actions"] == b["actions"]
+    assert a["rewards"] == b["rewards"]
+    assert a["agent"].Q == b["agent"].Q
+
+
+def test_policies_receive_matching_environments():
+    fixed = run_experiment(
+        seed=42,
+        episodes=100,
+        split_rng=True,
+        progress=False,
+    )
+
+    decaying = run_experiment(
+        seed=42,
+        episodes=100,
+        epsilon=0.5,
+        epsilon_min=0.01,
+        split_rng=True,
+        progress=False,
+    )
+
+    assert fixed["probs"] == decaying["probs"]
+
+
+def test_reward_rng_is_independent():
+    reward_a = np.random.default_rng(42)
+    reward_b = np.random.default_rng(42)
+    policy = np.random.default_rng(43)
+
+    a = Environment(1, [0.5], rng=reward_a)
+    b = Environment(1, [0.5], rng=reward_b)
+
+    agent = Agent(2, rng=policy)
+
+    for _ in range(100):
+        agent.act()
+        assert a.step(0) == b.step(0)
