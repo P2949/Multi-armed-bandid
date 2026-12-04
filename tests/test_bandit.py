@@ -210,39 +210,24 @@ def test_corrected_seeded_baseline():
 
 
 def test_epsilon_min_defaults_to_initial_epsilon():
-    agent = Agent(
-        nbr_action=10,
-        epsilon=0.1,
-        epsilon_min=None
-    )
+    agent = Agent(nbr_action=10, epsilon=0.1, epsilon_min=None)
 
     assert agent.epsilon_min == 0.1
 
 
 def test_decaying_epsilon_has_lower_minimum():
-    agent = Agent(
-        nbr_action=10,
-        epsilon=0.5,
-        epsilon_min=0.01,
-        decay_rate=0.9995
-    )
+    agent = Agent(nbr_action=10, epsilon=0.5, epsilon_min=0.01, decay_rate=0.9995)
 
     assert agent.epsilon == 0.5
     assert agent.epsilon_min == 0.01
 
 
 def test_epsilon_decay_never_goes_below_minimum():
-    agent = Agent(
-        nbr_action=10,
-        epsilon=0.5,
-        epsilon_min=0.01,
-        decay_rate=0.9995
-    )
+    agent = Agent(nbr_action=10, epsilon=0.5, epsilon_min=0.01, decay_rate=0.9995)
 
     for _ in range(10000):
         current_epsilon = max(
-            agent.epsilon_min,
-            agent.epsilon * (agent.decay_rate ** agent.steps)
+            agent.epsilon_min, agent.epsilon * (agent.decay_rate**agent.steps)
         )
 
         assert current_epsilon >= agent.epsilon_min
