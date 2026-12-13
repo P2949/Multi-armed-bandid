@@ -5,6 +5,8 @@ University machine learning project investigating improvements to epsilon-greedy
 ## Original Implementation
 
 Based on [Multi-Armed Bandits Using Greedy Policy](https://www.kaggle.com/code/salimhammadi07/multi-armed-bandits-using-greedy-policy/notebook) by salimhammadi07.
+(The link seems to not work anymore, link will be kept for historical reasons, and the original code is preserved in this repo.)
+
 
 The original implementation is preserved in `originalcode.py`.
 
