@@ -1,0 +1,44 @@
+CONFIGURATIONS
+(epsilon, epsilon_min, decay_rate, bonus_c)
+fixed-baseline: (0.1, 0.1, 1.0, 0.0)
+fixed-tuned: (0.01, 0.01, 1.0, 0.0)
+decaying-tuned: (0.1, 0.001, 0.999, 0.0)
+ucb-standard: (0.0, 0.0, 1.0, 1.4142135623730951)
+ucb-tuned: (0.0, 0.0, 1.0, 0.25)
+
+PERFORMANCE
+               total_reward             average_reward           optimal_action_rate           pseudo_regret
+                       mean         std           mean       std                mean       std          mean         std
+policy
+decaying-tuned     8885.420  906.046522       0.888542  0.090605            0.832159  0.346032    120.671219  195.690960
+fixed-baseline     8554.496  845.224720       0.855450  0.084522            0.809777  0.237564    451.445365  109.672920
+fixed-tuned        8720.830  956.246646       0.872083  0.095625            0.748806  0.354984    285.349087  327.579731
+ucb-standard       8655.464  879.537860       0.865546  0.087954            0.713304  0.180550    349.448208   62.896862
+ucb-tuned          8919.592  912.872064       0.891959  0.091287            0.857647  0.291061     86.613600  262.423634
+
+PAIRED COMPARISONS
+      baseline    candidate              metric  mean_difference      ci_low     ci_high  wins  losses  ties
+fixed-baseline ucb-standard        total_reward       100.968000   87.762031  114.173969   365     133     2
+fixed-baseline ucb-standard      average_reward         0.010097    0.008776    0.011417   365     133     2
+fixed-baseline ucb-standard optimal_action_rate        -0.096472   -0.116435   -0.076509   140     360     0
+fixed-baseline ucb-standard       pseudo_regret       101.997157   88.832400  115.161915   366     134     0
+fixed-baseline    ucb-tuned        total_reward       365.096000  340.203934  389.988066   475      25     0
+fixed-baseline    ucb-tuned      average_reward         0.036510    0.034020    0.038999   475      25     0
+fixed-baseline    ucb-tuned optimal_action_rate         0.047870    0.018818    0.076923   413      87     0
+fixed-baseline    ucb-tuned       pseudo_regret       364.831765  339.901667  389.761862   475      25     0
+   fixed-tuned ucb-standard        total_reward       -65.366000  -94.258908  -36.473092   142     358     0
+   fixed-tuned ucb-standard      average_reward        -0.006537   -0.009426   -0.003647   142     358     0
+   fixed-tuned ucb-standard optimal_action_rate        -0.035502   -0.065511   -0.005493   160     340     0
+   fixed-tuned ucb-standard       pseudo_regret       -64.099121  -93.080763  -35.117478   142     358     0
+   fixed-tuned    ucb-tuned        total_reward       198.762000  162.761784  234.762216   449      51     0
+   fixed-tuned    ucb-tuned      average_reward         0.019876    0.016276    0.023476   449      51     0
+   fixed-tuned    ucb-tuned optimal_action_rate         0.108841    0.072096    0.145585   374     126     0
+   fixed-tuned    ucb-tuned       pseudo_regret       198.735487  162.554158  234.916815   451      49     0
+decaying-tuned ucb-standard        total_reward      -229.956000 -247.565843 -212.346157    33     467     0
+decaying-tuned ucb-standard      average_reward        -0.022996   -0.024757   -0.021235    33     467     0
+decaying-tuned ucb-standard optimal_action_rate        -0.118855   -0.147162   -0.090548    79     421     0
+decaying-tuned ucb-standard       pseudo_regret      -228.776988 -246.386709 -211.167268    30     470     0
+decaying-tuned    ucb-tuned        total_reward        34.172000    5.621973   62.722027   437      63     0
+decaying-tuned    ucb-tuned      average_reward         0.003417    0.000562    0.006272   437      63     0
+decaying-tuned    ucb-tuned optimal_action_rate         0.025488   -0.010108    0.061083   317     182     1
+decaying-tuned    ucb-tuned       pseudo_regret        34.057619    5.465319   62.649919   437      63     0
