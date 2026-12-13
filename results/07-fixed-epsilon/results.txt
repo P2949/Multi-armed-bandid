@@ -7,7 +7,9 @@ Source:                 bandit.py
 Seed:                   0
 Number of arms:         10
 Decision steps:         10000
-Epsilon:                0.1
+Initial epsilon:        0.1
+Minimum epsilon:        0.1
+Decay rate:             0.9995
 Random tie-breaking:    True
 
 Performance

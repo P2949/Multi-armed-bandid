@@ -210,41 +210,124 @@ def test_corrected_seeded_baseline():
 
 
 def test_epsilon_min_defaults_to_initial_epsilon():
-    agent = Agent(
-        nbr_action=10,
-        epsilon=0.1,
-        epsilon_min=None
-    )
+    agent = Agent(nbr_action=10, epsilon=0.1, epsilon_min=None)
 
     assert agent.epsilon_min == 0.1
 
 
 def test_decaying_epsilon_has_lower_minimum():
-    agent = Agent(
-        nbr_action=10,
-        epsilon=0.5,
-        epsilon_min=0.01,
-        decay_rate=0.9995
-    )
+    agent = Agent(nbr_action=10, epsilon=0.5, epsilon_min=0.01, decay_rate=0.9995)
 
     assert agent.epsilon == 0.5
     assert agent.epsilon_min == 0.01
 
 
-def test_epsilon_decay_never_goes_below_minimum():
+def test_epsilon_decay_schedule():
     agent = Agent(
-        nbr_action=10,
-        epsilon=0.5,
-        epsilon_min=0.01,
-        decay_rate=0.9995
+        2,
+        epsilon=0.8,
+        epsilon_min=0.1,
+        decay_rate=0.5,
     )
 
-    for _ in range(10000):
-        current_epsilon = max(
-            agent.epsilon_min,
-            agent.epsilon * (agent.decay_rate ** agent.steps)
-        )
+    for expected in [0.8, 0.4, 0.2, 0.1, 0.1]:
+        assert agent.current_epsilon == pytest.approx(expected)
+        agent.act()
 
-        assert current_epsilon >= agent.epsilon_min
+    assert agent.steps == 5
 
-        agent.steps += 1
+
+def test_act_uses_decaying_epsilon(monkeypatch):
+    agent = Agent(
+        2,
+        epsilon=0.8,
+        epsilon_min=0.1,
+        decay_rate=0.5,
+    )
+
+    agent.Q = [1.0, 0.0]
+
+    monkeypatch.setattr(np.random, "random", lambda: 0.3)
+    monkeypatch.setattr(np.random, "randint", lambda *args: 1)
+
+    assert [agent.act() for _ in range(5)] == [1, 1, 0, 0, 0]
+
+
+def test_fixed_epsilon_remains_constant():
+    agent = Agent(2, epsilon=0.1)
+
+    for _ in range(100):
+        assert agent.current_epsilon == pytest.approx(0.1)
+        agent.act()
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"epsilon": -0.1},
+        {"epsilon": 1.1},
+        {"epsilon_min": -0.1},
+        {"epsilon": 0.1, "epsilon_min": 0.5},
+        {"decay_rate": 0},
+        {"decay_rate": 1.1},
+        {"epsilon": float("nan")},
+    ],
+)
+def test_invalid_epsilon_configuration(kwargs):
+    with pytest.raises(ValueError):
+        Agent(10, **kwargs)
+
+
+def test_split_rng_reproducibility():
+    kwargs = {
+        "seed": 42,
+        "episodes": 1000,
+        "epsilon": 0.5,
+        "epsilon_min": 0.01,
+        "decay_rate": 0.9995,
+        "split_rng": True,
+        "progress": False,
+    }
+
+    a = run_experiment(**kwargs)
+    b = run_experiment(**kwargs)
+
+    assert a["probs"] == b["probs"]
+    assert a["actions"] == b["actions"]
+    assert a["rewards"] == b["rewards"]
+    assert a["agent"].Q == b["agent"].Q
+
+
+def test_policies_receive_matching_environments():
+    fixed = run_experiment(
+        seed=42,
+        episodes=100,
+        split_rng=True,
+        progress=False,
+    )
+
+    decaying = run_experiment(
+        seed=42,
+        episodes=100,
+        epsilon=0.5,
+        epsilon_min=0.01,
+        split_rng=True,
+        progress=False,
+    )
+
+    assert fixed["probs"] == decaying["probs"]
+
+
+def test_reward_rng_is_independent():
+    reward_a = np.random.default_rng(42)
+    reward_b = np.random.default_rng(42)
+    policy = np.random.default_rng(43)
+
+    a = Environment(1, [0.5], rng=reward_a)
+    b = Environment(1, [0.5], rng=reward_b)
+
+    agent = Agent(2, rng=policy)
+
+    for _ in range(100):
+        agent.act()
+        assert a.step(0) == b.step(0)

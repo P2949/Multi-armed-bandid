@@ -1,3 +1,7 @@
+# Adapted from Salim Benhamadi's epsilon-greedy bandit implementation.
+# Original implementation licensed under Apache-2.0.
+# Modified by the university project group.
+
 import random
 
 import matplotlib.pyplot as plt
@@ -19,12 +23,13 @@ DECAY_RATE = 0.9995
 
 
 class Environment:
-    def __init__(self, nbr_bandits, probs):
+    def __init__(self, nbr_bandits, probs, rng=None):
         self.probs = probs
         self.nbr_bandits = nbr_bandits
+        self.rng = np.random if rng is None else rng
 
     def step(self, action):
-        return int(np.random.random() < self.probs[action])
+        return int(self.rng.random() < self.probs[action])
 
     def print_bandits(self):
         for i in range(self.nbr_bandits):
@@ -38,13 +43,22 @@ class Agent:
         epsilon=EPSILON,
         random_ties=True,
         epsilon_min=EPSILON_MIN,
-        decay_rate=DECAY_RATE
+        decay_rate=DECAY_RATE,
+        rng=None,
     ):
         self.nbr_action = nbr_action
 
         self.epsilon = epsilon
         # if epsilon min is None then epsilon min will just be epsilon
         self.epsilon_min = epsilon if epsilon_min is None else epsilon_min
+        if not 0 <= self.epsilon <= 1:
+            raise ValueError("epsilon must be between 0 and 1")
+
+        if not 0 <= self.epsilon_min <= self.epsilon:
+            raise ValueError("epsilon_min must be between 0 and epsilon")
+
+        if not 0 < decay_rate <= 1:
+            raise ValueError("decay_rate must be greater than 0 and at most 1")
         self.decay_rate = decay_rate
         self.steps = 0
 
@@ -52,6 +66,14 @@ class Agent:
 
         self.n = [0] * nbr_action
         self.Q = [0] * nbr_action
+        self.rng = np.random if rng is None else rng
+
+    @property
+    def current_epsilon(self):
+        return max(
+            self.epsilon_min,
+            self.epsilon * self.decay_rate**self.steps,
+        )
 
     def Q_value(self, action, reward):
         self.n[action] += 1
@@ -60,13 +82,16 @@ class Agent:
     def act(self):
         # calculating current exploration probability.
         # will never go below min.
-        current_epsilon = max(self.epsilon_min, self.epsilon * (self.decay_rate ** self.steps))
+        current_epsilon = self.current_epsilon
 
         self.steps += 1
 
         # explore.
-        if np.random.random() < current_epsilon:
-            return np.random.randint(self.nbr_action)
+        if self.rng.random() < current_epsilon:
+            if self.rng is np.random:
+                return np.random.randint(self.nbr_action)
+
+            return int(self.rng.integers(self.nbr_action))
         # exploit.
         else:
             max_q = max(self.Q)
@@ -79,7 +104,7 @@ class Agent:
             if len(best_actions) == 1:
                 return best_actions[0]
 
-            return int(np.random.choice(best_actions))
+            return int(self.rng.choice(best_actions))
 
 
 def run_experiment(
@@ -90,20 +115,35 @@ def run_experiment(
     progress=True,
     random_ties=True,
     epsilon_min=EPSILON_MIN,
-    decay_rate=DECAY_RATE
+    decay_rate=DECAY_RATE,
+    split_rng=False,
 ):
-    random.seed(seed)
-    np.random.seed(seed)
+    if split_rng:
+        environment_rng = random.Random(seed)
 
-    probs = [random.random() for _ in range(nbr_bandits)]
+        reward_seed, policy_seed = np.random.SeedSequence(seed).spawn(2)
 
-    env = Environment(nbr_bandits, probs)
+        reward_rng = np.random.default_rng(reward_seed)
+        policy_rng = np.random.default_rng(policy_seed)
+
+        probs = [environment_rng.random() for _ in range(nbr_bandits)]
+    else:
+        random.seed(seed)
+        np.random.seed(seed)
+
+        probs = [random.random() for _ in range(nbr_bandits)]
+
+        reward_rng = None
+        policy_rng = None
+
+    env = Environment(nbr_bandits, probs, rng=reward_rng)
     agent = Agent(
         nbr_bandits,
         epsilon,
         random_ties=random_ties,
         epsilon_min=epsilon_min,
-        decay_rate=decay_rate
+        decay_rate=decay_rate,
+        rng=policy_rng,
     )
 
     actions = []
@@ -123,13 +163,14 @@ def run_experiment(
         "episodes": episodes,
         "nbr_bandits": nbr_bandits,
         "epsilon": epsilon,
-        "epsilon_min": agent.epsilon_min, # if epsilon_min is None we want to return the agents epsilon min which will just be its epsilon.
+        "epsilon_min": agent.epsilon_min,  # if epsilon_min is None we want to return the agents epsilon min which will just be its epsilon.
         "decay_rate": decay_rate,
         "env": env,
         "agent": agent,
         "probs": probs,
         "actions": actions,
         "rewards": rewards,
+        "split_rng": split_rng,
     }
 
 

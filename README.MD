@@ -1,20 +1,72 @@
-# Generating results:
+# Multi-Armed Bandit
 
-record_results.py generates the report and saves the graphs to a directory.
+University machine learning project investigating improvements to epsilon-greedy action selection.
 
-How to use:
+## Original Implementation
 
-*python record_results.py SOURCE OUTPUT [SEED] [OPTIONS]*
+Based on [Multi-Armed Bandits Using Greedy Policy](https://www.kaggle.com/code/salimhammadi07/multi-armed-bandits-using-greedy-policy/notebook) by salimhammadi07.
 
-| **Argument** | **Description** |
+The original implementation is preserved in `originalcode.py`.
+
+## Development Environment
+
+only if using nix or nixos.
+
+```bash
+nix develop
+```
+
+## Generating Individual Results
+
+```bash
+python3 record_results.py SOURCE OUTPUT [SEED] [OPTIONS]
+```
+
+| Argument | Description |
 |---|---|
-| SOURCE | Python simulation file (bandit.py) |
-| OUTPUT | Directory where results will be saved |
-| SEED | Environment seed (defaults to 0) |
+| SOURCE | Python simulation file |
+| OUTPUT | Results directory |
+| SEED | Random seed (default: 0) |
 | --epsilon | Initial exploration probability |
 | --epsilon-min | Minimum exploration probability |
-| --decay-rate | Exploration decay rate |
+| --decay-rate | Exponential decay rate |
 
-# Running tests:
+## Comparative Experiments
 
-Run *pytest -v*
+### Tie-breaking correction
+
+```bash
+python3 compare_tie_breaking.py
+```
+
+### Decaying epsilon
+
+Parameter tuning:
+
+```bash
+python3 compare_decaying_epsilon.py tune
+```
+
+Final evaluation:
+
+```bash
+python3 compare_decaying_epsilon.py final
+```
+
+Tuning evaluates 32 configurations across 100 environments (seeds 0–99).
+
+Final evaluation compares selected configurations across 500 previously unused environments (seeds 1000–1499).
+
+Configurations are ranked primarily by mean cumulative pseudo-regret.
+
+Both decaying epsilon experiment stages use independent policy and reward random-number generators with matched environments.
+
+Results are stored in `results/decaying-epsilon/`.
+
+Move existing tuning and final output directories elsewhere before reproducing their respective experiments.
+
+## Running Tests
+
+```bash
+python3 -m pytest -v
+```
