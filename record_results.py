@@ -20,13 +20,14 @@ parser.add_argument("seed", nargs="?", type=int, default=0)
 parser.add_argument("--epsilon", type=float, default=argparse.SUPPRESS)
 parser.add_argument("--epsilon-min", type=float, default=argparse.SUPPRESS)
 parser.add_argument("--decay-rate", type=float, default=argparse.SUPPRESS)
+parser.add_argument("--bonus-c", type=float, default=argparse.SUPPRESS)
 
 args = parser.parse_args()
 
 options = {
     key: value
     for key, value in vars(args).items()
-    if key in {"epsilon", "epsilon_min", "decay_rate"}
+    if key in {"epsilon", "epsilon_min", "decay_rate", "bonus_c"}
 }
 
 source = Path(args.source)
@@ -36,7 +37,7 @@ seed = args.seed
 if source.name == "originalcode.py":
     if seed != 0 or options:
         parser.error(
-            "originalcode.py requires seed 0 and does not support epsilon options"
+            "originalcode.py requires seed 0 and does not support policy options"
         )
 
 output.mkdir(parents=True, exist_ok=True)
@@ -83,6 +84,11 @@ lines = [
     f"Minimum epsilon:        {getattr(agent, 'epsilon_min', agent.epsilon)}",
     f"Decay rate:             {getattr(agent, 'decay_rate', 1.0)}",
     f"Random tie-breaking:    {getattr(agent, 'random_ties', False)}",
+    *(
+        [f"UCB coefficient:        {agent.bonus_c}"]
+        if getattr(agent, "bonus_c", 0)
+        else []
+    ),
     "",
     "Performance",
     "-" * 72,

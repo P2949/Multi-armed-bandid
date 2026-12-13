@@ -1,5 +1,6 @@
 import argparse
 from itertools import product
+from math import sqrt
 from pathlib import Path
 
 import matplotlib
@@ -16,6 +17,9 @@ from bandit import run_experiment
 
 
 OUTPUT = Path("results/decaying-epsilon")
+UCB_OUTPUT = Path("results/ucb")
+UCB1_C = sqrt(2)
+UCB_COEFFICIENTS = (0.1, 0.25, 0.5, 1.0, UCB1_C, 2.0)
 
 ARMS = 10
 EPISODES = 10000
@@ -37,7 +41,8 @@ CHECKPOINTS = np.array(sorted({1, *range(100, EPISODES + 1, 100), EPISODES}))
 
 
 def evaluate(name, config, seeds, save_curves=False):
-    epsilon, minimum, decay = config
+    epsilon, minimum, decay = config[:3]
+    bonus_c = config[3] if len(config) == 4 else 0.0
 
     rows = []
     curves = []
@@ -50,6 +55,7 @@ def evaluate(name, config, seeds, save_curves=False):
             epsilon=epsilon,
             epsilon_min=minimum,
             decay_rate=decay,
+            bonus_c=bonus_c,
             random_ties=True,
             split_rng=True,
             progress=False,
@@ -71,6 +77,7 @@ def evaluate(name, config, seeds, save_curves=False):
                 "epsilon": epsilon,
                 "epsilon_min": minimum,
                 "decay_rate": decay,
+                **({"bonus_c": bonus_c} if len(config) == 4 else {}),
                 "random_ties": True,
                 "split_rng": True,
                 "total_reward": rewards.sum(),
@@ -180,7 +187,10 @@ def final():
     if best_decay != ORIGINAL_DECAY:
         configs["decaying-original"] = ORIGINAL_DECAY
 
-    output = OUTPUT / "final"
+    write_final(configs, OUTPUT / "final")
+
+
+def write_final(configs, output, *, ucb=False):
     output.mkdir(parents=True, exist_ok=False)
 
     results = []
@@ -201,14 +211,17 @@ def final():
 
     comparisons = []
 
-    for baseline_name in configs:
-        if not baseline_name.startswith("fixed-"):
-            continue
+    if ucb:
+        baseline_names = [name for name in configs if not name.startswith("ucb-")]
+    else:
+        baseline_names = [name for name in configs if name.startswith("fixed-")]
+    candidate_prefix = "ucb-" if ucb else "decaying-"
 
+    for baseline_name in baseline_names:
         baseline = runs[runs["policy"] == baseline_name].set_index("seed").sort_index()
 
         for candidate_name in configs:
-            if not candidate_name.startswith("decaying-"):
+            if not candidate_name.startswith(candidate_prefix):
                 continue
 
             candidate = (
@@ -244,6 +257,7 @@ def final():
 
     report = (
         "CONFIGURATIONS\n"
+        + ("(epsilon, epsilon_min, decay_rate, bonus_c)\n" if ucb else "")
         + "\n".join(f"{k}: {v}" for k, v in configs.items())
         + "\n\nPERFORMANCE\n"
         + summary.to_string()
@@ -286,15 +300,69 @@ def final():
         plt.close(fig)
 
 
+def ucb_tune():
+    output = UCB_OUTPUT / "tuning"
+    output.mkdir(parents=True, exist_ok=False)
+
+    results = []
+    for c in tqdm(UCB_COEFFICIENTS):
+        runs, _ = evaluate(f"ucb-{c:.16g}", (0.0, 0.0, 1.0, c), TUNING_SEEDS)
+        results.append(runs)
+
+    runs = pd.concat(results, ignore_index=True)
+    runs.to_csv(output / "runs.csv", index=False)
+
+    ranking = (
+        runs.groupby(["policy", "bonus_c"], as_index=False)
+        .agg(
+            mean_reward=("total_reward", "mean"),
+            mean_optimal_rate=("optimal_action_rate", "mean"),
+            mean_regret=("pseudo_regret", "mean"),
+            std_regret=("pseudo_regret", "std"),
+        )
+        .sort_values(
+            ["mean_regret", "mean_reward", "std_regret", "bonus_c"],
+            ascending=[True, False, True, True],
+        )
+    )
+    ranking.to_csv(output / "ranking.csv", index=False)
+    print(ranking.to_string(index=False))
+
+
+def ucb_final():
+    ranking = pd.read_csv(
+        UCB_OUTPUT / "tuning/ranking.csv", float_precision="round_trip"
+    )
+    best_c = float(ranking.iloc[0]["bonus_c"])
+
+    configs = {
+        "fixed-baseline": (*BASELINE, 0.0),
+        "fixed-tuned": (0.01, 0.01, 1.0, 0.0),
+        "decaying-tuned": (0.1, 0.001, 0.999, 0.0),
+        "ucb-standard": (0.0, 0.0, 1.0, UCB1_C),
+    }
+    if best_c != UCB1_C:
+        configs["ucb-tuned"] = (0.0, 0.0, 1.0, best_c)
+    else:
+        # UCB1 was selected during tuning; evaluate it only once.
+        configs["ucb-tuned"] = configs.pop("ucb-standard")
+
+    write_final(configs, UCB_OUTPUT / "final", ucb=True)
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("stage", choices=["tune", "final"])
+    parser.add_argument("stage", choices=["tune", "final", "ucb-tune", "ucb-final"])
     args = parser.parse_args()
 
     if args.stage == "tune":
         tune()
-    else:
+    elif args.stage == "final":
         final()
+    elif args.stage == "ucb-tune":
+        ucb_tune()
+    else:
+        ucb_final()
 
 
 if __name__ == "__main__":
