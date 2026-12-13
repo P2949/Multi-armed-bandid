@@ -3,6 +3,7 @@
 # Modified by the university project group.
 
 import random
+from math import log, sqrt
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -20,6 +21,7 @@ EPSILON_MIN = None
 # decay rate close to one gives us slow decay.
 # whereas a smaller rate would give us faster decay.
 DECAY_RATE = 0.9995
+BONUS_C = 0.0
 
 
 class Environment:
@@ -45,6 +47,7 @@ class Agent:
         epsilon_min=EPSILON_MIN,
         decay_rate=DECAY_RATE,
         rng=None,
+        bonus_c=BONUS_C,
     ):
         self.nbr_action = nbr_action
 
@@ -59,6 +62,11 @@ class Agent:
 
         if not 0 < decay_rate <= 1:
             raise ValueError("decay_rate must be greater than 0 and at most 1")
+        if not np.isfinite(bonus_c) or bonus_c < 0:
+            raise ValueError("bonus_c must be finite and non-negative")
+        if bonus_c > 0 and epsilon != 0:
+            raise ValueError("UCB requires epsilon=0")
+        self.bonus_c = bonus_c
         self.decay_rate = decay_rate
         self.steps = 0
 
@@ -79,6 +87,17 @@ class Agent:
         self.n[action] += 1
         self.Q[action] += (1.0 / self.n[action]) * (reward - self.Q[action])
 
+    def scores(self):
+        """UCB scores (Sutton & Barto, Section 2.7)."""
+        if self.bonus_c == 0:
+            return self.Q
+
+        log_t = log(max(self.steps, 1))
+        return [
+            float("inf") if n == 0 else q + self.bonus_c * sqrt(log_t / n)
+            for q, n in zip(self.Q, self.n)
+        ]
+
     def act(self):
         # calculating current exploration probability.
         # will never go below min.
@@ -87,19 +106,22 @@ class Agent:
         self.steps += 1
 
         # explore.
-        if self.rng.random() < current_epsilon:
+        if self.bonus_c == 0 and self.rng.random() < current_epsilon:
             if self.rng is np.random:
                 return np.random.randint(self.nbr_action)
 
             return int(self.rng.integers(self.nbr_action))
-        # exploit.
+        # Greedy or UCB selection.
         else:
-            max_q = max(self.Q)
+            scores = self.scores()
+            max_score = max(scores)
 
             if not self.random_ties:
-                return self.Q.index(max_q)
+                return scores.index(max_score)
 
-            best_actions = [action for action, q in enumerate(self.Q) if q == max_q]
+            best_actions = [
+                action for action, score in enumerate(scores) if score == max_score
+            ]
 
             if len(best_actions) == 1:
                 return best_actions[0]
@@ -117,6 +139,7 @@ def run_experiment(
     epsilon_min=EPSILON_MIN,
     decay_rate=DECAY_RATE,
     split_rng=False,
+    bonus_c=BONUS_C,
 ):
     if split_rng:
         environment_rng = random.Random(seed)
@@ -144,6 +167,7 @@ def run_experiment(
         epsilon_min=epsilon_min,
         decay_rate=decay_rate,
         rng=policy_rng,
+        bonus_c=bonus_c,
     )
 
     actions = []
@@ -171,6 +195,7 @@ def run_experiment(
         "actions": actions,
         "rewards": rewards,
         "split_rng": split_rng,
+        "bonus_c": bonus_c,
     }
 
 

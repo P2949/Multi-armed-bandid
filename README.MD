@@ -32,6 +32,7 @@ python3 record_results.py SOURCE OUTPUT [SEED] [OPTIONS]
 | --epsilon | Initial exploration probability |
 | --epsilon-min | Minimum exploration probability |
 | --decay-rate | Exponential decay rate |
+| --bonus-c | UCB exploration coefficient (default: 0) |
 
 ## Comparative Experiments
 
@@ -66,6 +67,22 @@ Both decaying epsilon experiment stages use independent policy and reward random
 Results are stored in `results/decaying-epsilon/`.
 
 Move existing tuning and final output directories elsewhere before reproducing their respective experiments.
+
+### UCB
+
+UCB selects the maximum estimated reward plus an exploration bonus.
+Use `epsilon=0` with a positive UCB coefficient to disable random exploration.
+
+```bash
+python3 record_results.py bandit.py results/ucb/example 0 --epsilon 0 --bonus-c 1.4142135623730951
+python3 compare_decaying_epsilon.py ucb-tune
+python3 compare_decaying_epsilon.py ucb-final
+```
+
+Tuning uses seeds 0–99; final evaluation uses seeds 1000–1499.
+The final comparison uses the same matched environments as decaying epsilon.
+Results are stored in `results/ucb/`. Move existing output directories
+elsewhere before reproducing experiments.
 
 ## Running Tests
 
